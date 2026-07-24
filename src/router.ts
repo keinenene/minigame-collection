@@ -31,6 +31,13 @@ function render(): void {
   document.querySelectorAll(".overlay").forEach((el) => el.remove());
   const handler = routes.get(currentPath());
   (handler ?? fallback)();
+
+  const app = document.getElementById("app");
+  if (app) {
+    app.classList.remove("page-enter");
+    void app.offsetWidth; // アニメーションを再始動させるための強制リフロー
+    app.classList.add("page-enter");
+  }
 }
 
 export function startRouter(): void {

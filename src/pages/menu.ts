@@ -16,35 +16,34 @@ interface GameMeta {
   name: string;
   emoji: string;
   path: string;
+  /** アクセントカラー(R,G,B)。タイルの縁取りやアイコン背景に使う */
+  color: string;
 }
 
 const GAMES: GameMeta[] = [
-  { id: "sudoku", name: "数独", emoji: "🔢", path: "/sudoku" },
-  { id: "minesweeper", name: "マインスイーパー", emoji: "💣", path: "/minesweeper" },
-  { id: "lightsout", name: "ライツアウト", emoji: "💡", path: "/lightsout" },
-  { id: "game2048", name: "2048", emoji: "🔷", path: "/2048" },
-  { id: "queens", name: "クイーンズ", emoji: "🐱", path: "/queens" }
+  { id: "sudoku", name: "数独", emoji: "🔢", path: "/sudoku", color: "79,147,221" },
+  { id: "minesweeper", name: "マインスイーパー", emoji: "💣", path: "/minesweeper", color: "224,138,60" },
+  { id: "lightsout", name: "ライツアウト", emoji: "💡", path: "/lightsout", color: "217,168,20" },
+  { id: "game2048", name: "2048", emoji: "🔷", path: "/2048", color: "47,156,141" },
+  { id: "queens", name: "クイーンズ", emoji: "🐱", path: "/queens", color: "192,57,143" }
 ];
 
 export function renderMenu(container: HTMLElement): void {
-  const cards = GAMES.map((game) => {
+  const tiles = GAMES.map((game) => {
     const maxCleared = getMaxStageCleared(game.id);
     const current = getCurrentStage(game.id);
     const best = maxCleared > 0 ? getBestRecord(game.id, maxCleared) : undefined;
     const bestLine = best
-      ? `<span style="display:block;color:var(--color-primary);font-size:0.8rem;font-weight:600;">最高到達ステージのベスト${recordMetricLabel(game.id)}: ${formatRecord(game.id, best)}</span>`
+      ? `<span class="game-tile-best">${recordMetricLabel(game.id)}: ${formatRecord(game.id, best)}</span>`
       : "";
     return `
-      <button class="card game-card" data-path="${game.path}" style="display:flex;align-items:center;gap:14px;text-align:left;">
-        <span style="font-size:2rem;">${game.emoji}</span>
-        <span style="flex:1;">
-          <span style="display:block;font-weight:700;font-size:1.05rem;">${game.name}</span>
-          <span style="display:block;color:var(--color-text-muted);font-size:0.85rem;">
-            ${maxCleared > 0 ? `最高到達: ${getRankLabel(maxCleared)}` : "未プレイ"} / 次は ${getRankLabel(current)}
-          </span>
-          ${bestLine}
+      <button class="game-tile" data-path="${game.path}" style="--tile-color:${game.color};">
+        <span class="game-tile-icon">${game.emoji}</span>
+        <span class="game-tile-name">${game.name}</span>
+        <span class="game-tile-sub">
+          ${maxCleared > 0 ? `最高: ${getRankLabel(maxCleared)}` : "未プレイ"}<br>次は ${getRankLabel(current)}
         </span>
-        <span style="color:var(--color-primary);font-size:1.2rem;">›</span>
+        ${bestLine}
       </button>
     `;
   }).join("");
@@ -54,11 +53,11 @@ export function renderMenu(container: HTMLElement): void {
   container.innerHTML = `
     <header class="app-header">
       <span style="width:var(--tap-min)"></span>
-      <h1>ミニゲーム集</h1>
+      <h1>🎮 ミニゲーム集</h1>
       <span style="width:var(--tap-min)"></span>
     </header>
     <main class="app-main">
-      ${cards}
+      <div class="game-tile-grid">${tiles}</div>
       <section class="card">
         <h2 style="font-size:0.95rem;margin-bottom:10px;">設定</h2>
         <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;">
@@ -73,7 +72,7 @@ export function renderMenu(container: HTMLElement): void {
     </main>
   `;
 
-  container.querySelectorAll<HTMLButtonElement>(".game-card").forEach((btn) => {
+  container.querySelectorAll<HTMLButtonElement>(".game-tile").forEach((btn) => {
     btn.addEventListener("click", () => navigate(btn.dataset.path!));
   });
 

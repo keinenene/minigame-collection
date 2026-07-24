@@ -2,6 +2,13 @@ import { navigate } from "./router";
 import { getRankLabel } from "./difficulty";
 import type { GameId, RecordMap } from "./storage";
 
+/** 対応端末のみ無音の触覚フィードバックを鳴らす(非対応環境では何もしない) */
+export function vibrate(pattern: number | number[]): void {
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+    navigator.vibrate(pattern);
+  }
+}
+
 export function formatTime(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
@@ -91,11 +98,17 @@ export function showResultOverlay(options: ResultOverlayOptions): void {
       ${options.newBest ? `<div class="best-badge">🎉 自己ベスト更新！</div>` : ""}
       ${options.lines.map((l) => `<p>${l}</p>`).join("")}
       <button class="btn-primary" data-action="next">${options.nextLabel ?? "次へ"}</button>
+      <button class="btn-secondary" data-action="home">🏠 ホームに戻る</button>
     </div>
   `;
   document.body.appendChild(overlay);
+  vibrate(options.newBest ? [15, 40, 15, 40, 15] : [20, 40, 20]);
   overlay.querySelector('[data-action="next"]')?.addEventListener("click", () => {
     overlay.remove();
     options.onNext();
+  });
+  overlay.querySelector('[data-action="home"]')?.addEventListener("click", () => {
+    overlay.remove();
+    navigate("/");
   });
 }
