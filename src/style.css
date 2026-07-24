@@ -1,0 +1,548 @@
+:root {
+  --color-primary: #6d4fc2;
+  --color-primary-dark: #5638a0;
+  --color-primary-light: #a487e0;
+  --color-bg: #f4f1fb;
+  --color-surface: #ffffff;
+  --color-text: #2b2440;
+  --color-text-muted: #554e78;
+  --color-border: #ddd4f0;
+  --color-success: #3fae6a;
+  --color-danger: #d9534f;
+  --color-warning: #c98a1f;
+
+  --font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Segoe UI", sans-serif;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+
+  --tap-min: 44px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-family);
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+#app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+button {
+  font-family: inherit;
+  border: none;
+  cursor: pointer;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  touch-action: manipulation;
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+input[type="checkbox"] {
+  accent-color: var(--color-primary);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(var(--safe-top) + 10px) 12px 10px;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.app-header h1 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  flex: 1;
+  text-align: center;
+}
+
+.app-header .icon-btn {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: var(--radius-sm);
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 12px calc(var(--safe-bottom) + 16px);
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.card {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: 0 2px 10px rgba(109, 79, 194, 0.1);
+  padding: 16px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
+  padding: 10px 20px;
+}
+
+.btn-primary:disabled {
+  background: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary-light);
+  font-weight: 600;
+  padding: 10px 20px;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.btn-ghost:disabled {
+  opacity: 0.4;
+}
+
+.stage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-primary-light);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(43, 36, 64, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 20px;
+}
+
+.overlay-panel {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: 24px 20px;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.best-badge {
+  align-self: center;
+  background: linear-gradient(135deg, #f7c948, #f0932b);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  padding: 6px 16px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(240, 147, 43, 0.4);
+}
+
+/* ステージ入場時などに現在のベスト記録を示す小さなラベル */
+.best-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+/* --- 数独 --- */
+.sudoku-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  width: 100%;
+  max-width: 400px;
+  aspect-ratio: 1 / 1;
+  border: 2px solid var(--color-text);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.sudoku-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(0.9rem, 4vw, 1.2rem);
+  font-weight: 600;
+  border: 0.5px solid #d8d0f0;
+  background: var(--color-surface);
+  color: var(--color-primary-dark);
+  user-select: none;
+}
+
+.sudoku-cell.given {
+  background: #efeaf9;
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.sudoku-cell.peer {
+  background: #f5f2fb;
+}
+
+.sudoku-cell.selected {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.sudoku-cell.same-value:not(.selected) {
+  background: #ddd0f7;
+}
+
+.sudoku-cell.duplicate {
+  color: var(--color-danger);
+}
+
+.sudoku-notes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  height: 100%;
+  font-size: clamp(0.5rem, 1.8vw, 0.65rem);
+  color: var(--color-text-muted);
+}
+
+.sudoku-notes span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* メモモードの切替(44px以上のタップ領域を確保したトグルボタン。素のcheckboxより誤操作しにくい) */
+.memo-toggle-btn {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary-light);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.memo-toggle-btn.active {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 400px;
+}
+
+.numpad button {
+  aspect-ratio: 1 / 1;
+  font-size: 1.15rem;
+  font-weight: 700;
+  border: 1px solid var(--color-border);
+}
+
+.numpad button[data-action="erase"] {
+  font-size: 0.85rem;
+  background: var(--color-bg);
+}
+
+/* --- マインスイーパー --- */
+.minesweeper-grid {
+  --mine-size: 9;
+  display: grid;
+  grid-template-columns: repeat(var(--mine-size), 1fr);
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1 / 1;
+  border: 2px solid var(--color-text);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-border);
+  gap: 1px;
+}
+
+.mine-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary-light);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 0 rgba(43, 36, 64, 0.2);
+  font-size: clamp(0.55rem, 2.6vw, 1rem);
+  font-weight: 700;
+  user-select: none;
+}
+
+.mine-cell.revealed {
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px rgba(43, 36, 64, 0.1);
+}
+
+.mine-cell.mine {
+  background: #f6c9c7;
+}
+
+.mine-cell.flagged {
+  background: #fff3d6;
+}
+
+/* 現在の操作モード(開く/旗)を切り替えるトグル。アクティブな方を塗りつぶして今どちらかを明示する */
+.mode-toggle-group {
+  display: inline-flex;
+  border: 1px solid var(--color-primary-light);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.mode-toggle-btn {
+  border-radius: 0;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-weight: 600;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+}
+
+.mode-toggle-btn.active {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+/* --- ライツアウト --- */
+.lightsout-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 1 / 1;
+}
+
+.lo-cell {
+  border-radius: var(--radius-sm);
+  background: #2b2440;
+  border: 2px solid #443a63;
+}
+
+.lo-cell.lit {
+  background: #ffd866;
+  border-color: #e8b93f;
+  box-shadow: 0 0 12px rgba(255, 216, 102, 0.7);
+}
+
+.lo-cell.hint {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+}
+
+/* --- 2048 --- */
+.g2048-grid {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 1 / 1;
+  background: var(--color-border);
+  border-radius: var(--radius-md);
+  touch-action: none;
+}
+
+.g2048-layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* 背景の16マスは初回だけ描画し、以後は動かさない静的レイヤー */
+.g2048-cell {
+  position: absolute;
+  box-sizing: border-box;
+  width: 25%;
+  height: 25%;
+  border: 5px solid transparent;
+  background-clip: padding-box;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-sm);
+}
+
+/* タイルは絶対配置+left/topのCSSトランジションでスライドを表現するFLIPアニメーション */
+.g2048-tile {
+  position: absolute;
+  box-sizing: border-box;
+  width: 25%;
+  height: 25%;
+  border: 5px solid transparent;
+  background-clip: padding-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: clamp(0.9rem, 5vw, 1.4rem);
+  transition: left 0.12s ease, top 0.12s ease;
+}
+
+@keyframes tile-spawn-in {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.g2048-tile.spawn-in {
+  animation: tile-spawn-in 0.16s ease-out;
+}
+
+@keyframes tile-merge-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.g2048-tile.merge-pop {
+  animation: tile-merge-pop 0.16s ease-out 0.1s;
+}
+
+/* 値が上がるほど冷色→暖色に「熱くなる」グラデーション。頻出の2/4/8を明確に区別する */
+.g2048-tile.tile-2 { background: #eceef2; color: #2b2440; }
+.g2048-tile.tile-4 { background: #c2d8ef; color: #2b2440; }
+.g2048-tile.tile-8 { background: #86bce9; color: #12314d; }
+.g2048-tile.tile-16 { background: #4f93dd; color: #fff; }
+.g2048-tile.tile-32 { background: #2f9c8d; color: #fff; }
+.g2048-tile.tile-64 { background: #3a9c46; color: #fff; }
+.g2048-tile.tile-128 { background: #9cbe3f; color: #23300a; font-size: clamp(0.8rem, 4.4vw, 1.2rem); }
+.g2048-tile.tile-256 { background: #d99f2e; color: #3d2a00; font-size: clamp(0.8rem, 4.4vw, 1.2rem); }
+.g2048-tile.tile-512 { background: #d9701a; color: #fff; font-size: clamp(0.8rem, 4.4vw, 1.2rem); }
+.g2048-tile.tile-1024 { background: #cf4f2b; color: #fff; font-size: clamp(0.7rem, 3.8vw, 1rem); }
+.g2048-tile.tile-2048 {
+  background: #f2b616;
+  color: #3d2a00;
+  font-size: clamp(0.7rem, 3.8vw, 1rem);
+  box-shadow: 0 0 14px rgba(242, 182, 22, 0.75);
+}
+.g2048-tile.tile-max { background: #c0398f; color: #fff; font-size: clamp(0.6rem, 3.4vw, 0.9rem); }
+
+.g2048-dpad {
+  display: grid;
+  grid-template-areas:
+    ".    up   ."
+    "left .    right"
+    ".    down .";
+  grid-template-columns: 56px 56px 56px;
+  grid-template-rows: 48px 48px 48px;
+  gap: 6px;
+  justify-content: center;
+}
+
+.g2048-dpad button {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 1.2rem;
+  color: var(--color-primary);
+}
+
+/* --- クイーンズ --- */
+.queens-grid {
+  --queens-size: 8;
+  display: grid;
+  grid-template-columns: repeat(var(--queens-size), 1fr);
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 1 / 1;
+  border: 2px solid var(--color-text);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.queens-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(0.7rem, 3.6vw, 1.3rem);
+  border: 0.5px solid rgba(43, 36, 64, 0.15);
+  user-select: none;
+  position: relative;
+}
+
+/* ルール違反している🐱を即座に赤リングで警告(消去法の補助) */
+.queens-cell.conflict {
+  box-shadow: inset 0 0 0 3px var(--color-danger);
+  z-index: 1;
+}
+
+.queens-cell.conflict::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(217, 83, 79, 0.28);
+  pointer-events: none;
+}
