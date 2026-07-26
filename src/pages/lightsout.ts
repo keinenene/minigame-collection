@@ -92,7 +92,7 @@ export function renderLightsOut(container: HTMLElement): void {
       <button class="btn-ghost" data-action="reset">↻ リセット</button>
     </div>
     ${renderBestLabel("lightsout", getBestRecord("lightsout", state.stage))}
-    <main class="app-main">
+    <main class="app-main center-content">
       <div id="lo-grid" class="lightsout-grid"></div>
       <p style="font-size:0.8rem;color:var(--color-text-muted);text-align:center;">
         タップしたマスと上下左右のマスが反転します。全部消灯でクリア。

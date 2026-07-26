@@ -87,14 +87,17 @@ export interface ResultOverlayOptions {
   nextLabel?: string;
   /** 自己ベスト更新時に表示する祝福バッジ */
   newBest?: boolean;
+  /** クリア(win, 既定)かゲームオーバー(lose)かで演出を変える */
+  outcome?: "win" | "lose";
 }
 
 export function showResultOverlay(options: ResultOverlayOptions): void {
+  const outcome = options.outcome ?? "win";
   const overlay = document.createElement("div");
   overlay.className = "overlay";
   overlay.innerHTML = `
-    <div class="overlay-panel">
-      <h2>${options.title}</h2>
+    <div class="overlay-panel outcome-${outcome}">
+      <h2>${outcome === "win" ? "🎉 " : "💥 "}${options.title}</h2>
       ${options.newBest ? `<div class="best-badge">🎉 自己ベスト更新！</div>` : ""}
       ${options.lines.map((l) => `<p>${l}</p>`).join("")}
       <button class="btn-primary" data-action="next">${options.nextLabel ?? "次へ"}</button>
@@ -102,7 +105,7 @@ export function showResultOverlay(options: ResultOverlayOptions): void {
     </div>
   `;
   document.body.appendChild(overlay);
-  vibrate(options.newBest ? [15, 40, 15, 40, 15] : [20, 40, 20]);
+  vibrate(outcome === "lose" ? [30] : options.newBest ? [15, 40, 15, 40, 15] : [20, 40, 20]);
   overlay.querySelector('[data-action="next"]')?.addEventListener("click", () => {
     overlay.remove();
     options.onNext();

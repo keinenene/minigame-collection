@@ -48,27 +48,14 @@ export function renderMenu(container: HTMLElement): void {
     `;
   }).join("");
 
-  const dupHighlight = getSetting("sudokuDuplicateHighlight");
-
   container.innerHTML = `
     <header class="app-header">
       <span style="width:var(--tap-min)"></span>
       <h1>🎮 ミニゲーム集</h1>
-      <span style="width:var(--tap-min)"></span>
+      <button class="icon-btn" data-action="settings" aria-label="設定">⚙️</button>
     </header>
     <main class="app-main">
       <div class="game-tile-grid">${tiles}</div>
-      <section class="card">
-        <h2 style="font-size:0.95rem;margin-bottom:10px;">設定</h2>
-        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;">
-          <span>数独の重複ハイライト</span>
-          <input type="checkbox" data-action="toggle-dup" ${dupHighlight ? "checked" : ""} style="width:22px;height:22px;" />
-        </label>
-        <button class="btn-secondary" data-action="reset-progress" style="width:100%;margin-top:10px;">進捗をすべてリセット</button>
-        <p style="font-size:0.75rem;color:var(--color-text-muted);margin-top:10px;">
-          ※ ブラウザのキャッシュ削除やアプリの再インストールで進捗データが消える場合があります。
-        </p>
-      </section>
     </main>
   `;
 
@@ -76,14 +63,45 @@ export function renderMenu(container: HTMLElement): void {
     btn.addEventListener("click", () => navigate(btn.dataset.path!));
   });
 
-  container.querySelector<HTMLInputElement>('[data-action="toggle-dup"]')?.addEventListener("change", (e) => {
+  container.querySelector('[data-action="settings"]')?.addEventListener("click", () => {
+    openSettingsModal(container);
+  });
+}
+
+function openSettingsModal(container: HTMLElement): void {
+  const dupHighlight = getSetting("sudokuDuplicateHighlight");
+
+  const overlay = document.createElement("div");
+  overlay.className = "overlay";
+  overlay.innerHTML = `
+    <div class="overlay-panel" style="text-align:left;">
+      <h2 style="text-align:center;">設定</h2>
+      <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;">
+        <span>数独の重複ハイライト</span>
+        <input type="checkbox" data-action="toggle-dup" ${dupHighlight ? "checked" : ""} style="width:22px;height:22px;" />
+      </label>
+      <button class="btn-secondary" data-action="reset-progress" style="width:100%;">進捗をすべてリセット</button>
+      <p style="font-size:0.75rem;color:var(--color-text-muted);">
+        ※ ブラウザのキャッシュ削除やアプリの再インストールで進捗データが消える場合があります。
+      </p>
+      <button class="btn-primary" data-action="close">閉じる</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  overlay.querySelector<HTMLInputElement>('[data-action="toggle-dup"]')?.addEventListener("change", (e) => {
     setSetting("sudokuDuplicateHighlight", (e.target as HTMLInputElement).checked);
   });
 
-  container.querySelector('[data-action="reset-progress"]')?.addEventListener("click", () => {
+  overlay.querySelector('[data-action="reset-progress"]')?.addEventListener("click", () => {
     if (confirm("すべてのゲームの進捗を削除します。よろしいですか?")) {
       resetAllProgress();
+      overlay.remove();
       renderMenu(container);
     }
+  });
+
+  overlay.querySelector('[data-action="close"]')?.addEventListener("click", () => {
+    overlay.remove();
   });
 }

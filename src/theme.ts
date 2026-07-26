@@ -26,6 +26,8 @@ export function applyAccentColor(gameId: GameId): void {
   root.style.setProperty("--color-primary", `rgb(${darkenRgb(accent, 0.28)})`);
   root.style.setProperty("--color-primary-dark", `rgb(${darkenRgb(accent, 0.5)})`);
   root.style.setProperty("--color-primary-light", `rgb(${accent})`);
+  // rgba()で薄い塗りに使えるよう、raw値も別変数として公開する
+  root.style.setProperty("--color-primary-light-rgb", accent);
 }
 
 /** トップ画面など、ゲーム専用色を使わない画面で既定の紫に戻す */
@@ -34,4 +36,5 @@ export function resetAccentColor(): void {
   root.style.removeProperty("--color-primary");
   root.style.removeProperty("--color-primary-dark");
   root.style.removeProperty("--color-primary-light");
+  root.style.removeProperty("--color-primary-light-rgb");
 }

@@ -85,7 +85,7 @@ export function renderMinesweeper(container: HTMLElement): void {
       <button class="btn-ghost" data-action="reset">↻ リセット</button>
     </div>
     ${renderBestLabel("minesweeper", getBestRecord("minesweeper", state.stage))}
-    <main class="app-main">
+    <main class="app-main center-content">
       <div style="display:flex;justify-content:space-between;align-items:center;width:100%;max-width:480px;">
         <div id="mine-counter" style="font-weight:700;"></div>
         <div id="mode-toggle-group" class="mode-toggle-group">
@@ -273,6 +273,7 @@ function loseGame(container: HTMLElement): void {
     title: "ゲームオーバー",
     lines: ["爆弾を踏んでしまいました"],
     nextLabel: "もう一度",
+    outcome: "lose",
     onNext: () => {
       state = newState(state.stage);
       renderAll(container);

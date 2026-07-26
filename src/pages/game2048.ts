@@ -120,7 +120,7 @@ export function render2048(container: HTMLElement): void {
       <button class="btn-ghost" data-action="reset">↻ リセット</button>
     </div>
     ${renderBestLabel("game2048", getBestRecord("game2048", state.stage))}
-    <main class="app-main">
+    <main class="app-main center-content">
       <div style="display:flex;justify-content:space-between;align-items:center;width:100%;max-width:360px;">
         <span style="font-size:0.85rem;color:var(--color-text-muted);">目標: ${state.target}</span>
         <span id="g2048-next" style="font-size:0.85rem;color:var(--color-text-muted);"></span>
@@ -326,6 +326,7 @@ function loseGame(container: HTMLElement): void {
     title: "ゲームオーバー",
     lines: [`スコア: ${state.score}`, "空きマスがなくなりました"],
     nextLabel: "もう一度",
+    outcome: "lose",
     onNext: () => {
       state = newState(state.stage);
       renderAll(container);
