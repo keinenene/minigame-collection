@@ -305,7 +305,8 @@ p {
 /* --- 数独 --- */
 .sudoku-grid {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(9, minmax(0, 1fr));
   width: 100%;
   max-width: 400px;
   aspect-ratio: 1 / 1;
@@ -404,8 +405,8 @@ p {
 .minesweeper-grid {
   --mine-size: 9;
   display: grid;
-  grid-template-columns: repeat(var(--mine-size), 1fr);
-  grid-template-rows: repeat(var(--mine-size), 1fr);
+  grid-template-columns: repeat(var(--mine-size), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--mine-size), minmax(0, 1fr));
   width: 100%;
   max-width: 480px;
   aspect-ratio: 1 / 1;
@@ -609,8 +610,8 @@ p {
 .queens-grid {
   --queens-size: 8;
   display: grid;
-  grid-template-columns: repeat(var(--queens-size), 1fr);
-  grid-template-rows: repeat(var(--queens-size), 1fr);
+  grid-template-columns: repeat(var(--queens-size), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--queens-size), minmax(0, 1fr));
   width: 100%;
   max-width: 420px;
   aspect-ratio: 1 / 1;
