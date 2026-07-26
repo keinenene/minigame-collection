@@ -405,6 +405,7 @@ p {
   --mine-size: 9;
   display: grid;
   grid-template-columns: repeat(var(--mine-size), 1fr);
+  grid-template-rows: repeat(var(--mine-size), 1fr);
   width: 100%;
   max-width: 480px;
   aspect-ratio: 1 / 1;
