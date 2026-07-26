@@ -25,6 +25,34 @@ interface QueensState {
 
 let state: QueensState;
 
+/** ダブルタップと判定する連続タップの最大間隔(ms) */
+const DOUBLE_TAP_MS = 260;
+
+interface PointerSession {
+  pos: number;
+  /** ドラッグで塗り替える対象の値。🐱から始めた場合はnull(ドラッグ無効) */
+  paintTarget: number | null;
+  /** ドラッグで塗り替え対象になる「開始マスと同じ元の状態」 */
+  originState: number;
+  moved: boolean;
+  painted: Set<number>;
+}
+
+let pointerSession: PointerSession | null = null;
+let pendingTapTimer: number | null = null;
+let lastTapPos = -1;
+let lastTapTime = 0;
+
+function resetInteractionState(): void {
+  pointerSession = null;
+  if (pendingTapTimer !== null) {
+    window.clearTimeout(pendingTapTimer);
+    pendingTapTimer = null;
+  }
+  lastTapPos = -1;
+  lastTapTime = 0;
+}
+
 interface QueensSnapshot {
   puzzle: QueensPuzzle;
   cellStates: number[];
@@ -100,7 +128,7 @@ export function renderQueens(container: HTMLElement): void {
     <main class="app-main">
       <div id="queens-grid" class="queens-grid"></div>
       <p style="font-size:0.8rem;color:var(--color-text-muted);text-align:center;">
-        1タップ目で✕印、同じマスをもう1回タップで🐱を配置。各エリアに1匹、同じ行・列・隣接マスには置けません。
+        タップで✕印⇄空白、ダブルタップで🐱を配置。ドラッグでなぞったマスをまとめて変更できます。各エリアに1匹、同じ行・列・隣接マスには置けません。
       </p>
     </main>
   `;
@@ -113,12 +141,7 @@ export function renderQueens(container: HTMLElement): void {
     persist();
   });
 
-  const grid = container.querySelector<HTMLDivElement>("#queens-grid")!;
-  grid.addEventListener("click", (e) => {
-    const cell = (e.target as HTMLElement).closest<HTMLElement>(".queens-cell");
-    if (!cell) return;
-    handleCellTap(container, Number(cell.dataset.pos));
-  });
+  wireGridInteraction(container);
 
   renderGrid(container);
   startTimer(container);
@@ -126,8 +149,128 @@ export function renderQueens(container: HTMLElement): void {
 
   onCleanup(() => {
     if (state.timerId !== null) window.clearInterval(state.timerId);
+    resetInteractionState();
     persist();
   });
+}
+
+function cellPosAtPoint(clientX: number, clientY: number): number | null {
+  const el = document.elementFromPoint(clientX, clientY);
+  const cell = el ? (el as HTMLElement).closest<HTMLElement>(".queens-cell") : null;
+  return cell ? Number(cell.dataset.pos) : null;
+}
+
+/**
+ * マス操作の入力方式:
+ * - シングルタップ: 空白⇄✕をトグル(🐱の場合は空白に戻す)
+ * - ダブルタップ: どの状態からでも即座に🐱を配置
+ * - ドラッグ: 開始マスが空白なら通過した空白マスを全部✕に、✕なら通過した✕マスを全部空白に一括変換。
+ *   🐱から始めたドラッグは無効(誤操作で既存の🐱を消さないため)
+ */
+function wireGridInteraction(container: HTMLElement): void {
+  const grid = container.querySelector<HTMLDivElement>("#queens-grid")!;
+
+  grid.addEventListener("pointerdown", (e) => {
+    if (state.finished) return;
+    const cell = (e.target as HTMLElement).closest<HTMLElement>(".queens-cell");
+    if (!cell) return;
+    // グリッド外でポインターが離されてもpointerup/moveを確実に受け取れるようにする
+    try {
+      grid.setPointerCapture(e.pointerId);
+    } catch {
+      // 一部環境ではアクティブなポインターと認識されず失敗することがあるが、
+      // その場合もタップ/ドラッグ自体は通常のイベント伝播で機能するため無視してよい
+    }
+    const pos = Number(cell.dataset.pos);
+    const originState = state.cellStates[pos];
+    pointerSession = {
+      pos,
+      originState,
+      paintTarget: originState === QUEEN ? null : originState === EMPTY ? CROSS : EMPTY,
+      moved: false,
+      painted: new Set()
+    };
+  });
+
+  grid.addEventListener("pointermove", (e) => {
+    if (!pointerSession || state.finished) return;
+    const session = pointerSession;
+    const paintTarget = session.paintTarget;
+    if (paintTarget === null) return;
+    const pos = cellPosAtPoint(e.clientX, e.clientY);
+    if (pos === null) return;
+
+    const paint = (p: number) => {
+      if (session.painted.has(p)) return;
+      if (state.cellStates[p] !== session.originState) return;
+      state.cellStates[p] = paintTarget;
+      session.painted.add(p);
+    };
+
+    if (!session.moved) {
+      if (pos === session.pos) return;
+      // ドラッグが確定した瞬間、開始マス自身も一括変更の対象に含める
+      session.moved = true;
+      paint(session.pos);
+    }
+    paint(pos);
+    renderGrid(container);
+  });
+
+  const endDrag = () => {
+    if (!pointerSession) return;
+    const { pos, moved } = pointerSession;
+    pointerSession = null;
+    if (moved) {
+      persist();
+      return;
+    }
+    handleTap(container, pos);
+  };
+
+  grid.addEventListener("pointerup", endDrag);
+  grid.addEventListener("pointercancel", () => {
+    pointerSession = null;
+  });
+}
+
+function handleTap(container: HTMLElement, pos: number): void {
+  const now = Date.now();
+  if (pos === lastTapPos && now - lastTapTime < DOUBLE_TAP_MS) {
+    if (pendingTapTimer !== null) {
+      window.clearTimeout(pendingTapTimer);
+      pendingTapTimer = null;
+    }
+    lastTapPos = -1;
+    lastTapTime = 0;
+    applyDoubleTap(container, pos);
+  } else {
+    lastTapPos = pos;
+    lastTapTime = now;
+    pendingTapTimer = window.setTimeout(() => {
+      pendingTapTimer = null;
+      applySingleTap(container, pos);
+    }, DOUBLE_TAP_MS);
+  }
+}
+
+function applySingleTap(container: HTMLElement, pos: number): void {
+  if (state.finished) return;
+  state.cellStates[pos] = state.cellStates[pos] === EMPTY ? CROSS : EMPTY;
+  renderGrid(container);
+  persist();
+}
+
+function applyDoubleTap(container: HTMLElement, pos: number): void {
+  if (state.finished) return;
+  state.cellStates[pos] = QUEEN;
+  renderGrid(container);
+
+  if (checkWin(state.cellStates, state.puzzle.size, state.puzzle.regionOf)) {
+    finishStage();
+  } else {
+    persist();
+  }
 }
 
 function startTimer(container: HTMLElement): void {
@@ -155,6 +298,7 @@ function renderGrid(container: HTMLElement): void {
     const cellState = state.cellStates[pos];
     const content = cellState === QUEEN ? "🐱" : cellState === CROSS ? "✕" : "";
     const conflictClass = conflicts.has(pos) ? " conflict" : "";
+    const queenClass = cellState === QUEEN ? " has-queen" : "";
 
     // 色だけに頼らず、エリアの境界には太線を引いて形でも判別できるようにする
     const rightDiffers = col < size - 1 && regionOf[pos] !== regionOf[pos + 1];
@@ -163,21 +307,9 @@ function renderGrid(container: HTMLElement): void {
       bottomDiffers ? "border-bottom:2.5px solid var(--color-text);" : ""
     }`;
 
-    html += `<div class="queens-cell${conflictClass}" data-pos="${pos}" style="background:${color};${borderStyle}">${content}</div>`;
+    html += `<div class="queens-cell${conflictClass}${queenClass}" data-pos="${pos}" style="background:${color};${borderStyle}">${content}</div>`;
   }
   grid.innerHTML = html;
-}
-
-function handleCellTap(container: HTMLElement, pos: number): void {
-  if (state.finished) return;
-  state.cellStates[pos] = (state.cellStates[pos] + 1) % 3;
-  renderGrid(container);
-
-  if (state.cellStates[pos] === QUEEN && checkWin(state.cellStates, state.puzzle.size, state.puzzle.regionOf)) {
-    finishStage();
-  } else {
-    persist();
-  }
 }
 
 function handleHint(): void {
