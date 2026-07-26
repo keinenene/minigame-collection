@@ -12,6 +12,7 @@ import {
 import { getRankLabel } from "../difficulty";
 import { targetMinPressesForStage } from "../games/lightsout/difficulty";
 import { generateLightsOut, applyPress, solveMinimal, CELL_COUNT } from "../games/lightsout/logic";
+import { applyAccentColor } from "../theme";
 
 interface LightsOutState {
   stage: number;
@@ -78,6 +79,7 @@ function persist(): void {
 }
 
 export function renderLightsOut(container: HTMLElement): void {
+  applyAccentColor("lightsout");
   const stage = getCurrentStage("lightsout");
   const saved = loadSession("lightsout");
   state = (saved && saved.stage === stage && stateFromSession(saved)) || newState(stage);

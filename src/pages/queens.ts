@@ -12,6 +12,7 @@ import {
 import { getRankLabel } from "../difficulty";
 import { pickQueensPuzzle, type QueensPuzzle } from "../games/queens/pool";
 import { checkWin, findConflictingQueens, EMPTY, CROSS, QUEEN } from "../games/queens/logic";
+import { applyAccentColor } from "../theme";
 
 interface QueensState {
   stage: number;
@@ -113,6 +114,7 @@ function persist(): void {
 }
 
 export function renderQueens(container: HTMLElement): void {
+  applyAccentColor("queens");
   const stage = getCurrentStage("queens");
   const saved = loadSession("queens");
   state = (saved && saved.stage === stage && stateFromSession(saved)) || newState(stage);

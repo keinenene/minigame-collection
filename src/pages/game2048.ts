@@ -24,6 +24,7 @@ import {
   type Cell,
   type Direction
 } from "../games/game2048/logic";
+import { applyAccentColor } from "../theme";
 
 interface Game2048State {
   stage: number;
@@ -106,6 +107,7 @@ function persist(): void {
 }
 
 export function render2048(container: HTMLElement): void {
+  applyAccentColor("game2048");
   const stage = getCurrentStage("game2048");
   const saved = loadSession("game2048");
   state = (saved && saved.stage === stage && stateFromSession(saved)) || newState(stage);

@@ -10,25 +10,25 @@ import {
 } from "../storage";
 import { getRankLabel } from "../difficulty";
 import { formatRecord, recordMetricLabel } from "../ui";
+import { GAME_ACCENT, resetAccentColor } from "../theme";
 
 interface GameMeta {
   id: GameId;
   name: string;
   emoji: string;
   path: string;
-  /** アクセントカラー(R,G,B)。タイルの縁取りやアイコン背景に使う */
-  color: string;
 }
 
 const GAMES: GameMeta[] = [
-  { id: "sudoku", name: "数独", emoji: "🔢", path: "/sudoku", color: "79,147,221" },
-  { id: "minesweeper", name: "マインスイーパー", emoji: "💣", path: "/minesweeper", color: "224,138,60" },
-  { id: "lightsout", name: "ライツアウト", emoji: "💡", path: "/lightsout", color: "217,168,20" },
-  { id: "game2048", name: "2048", emoji: "🔷", path: "/2048", color: "47,156,141" },
-  { id: "queens", name: "クイーンズ", emoji: "🐱", path: "/queens", color: "192,57,143" }
+  { id: "sudoku", name: "数独", emoji: "🔢", path: "/sudoku" },
+  { id: "minesweeper", name: "マインスイーパー", emoji: "💣", path: "/minesweeper" },
+  { id: "lightsout", name: "ライツアウト", emoji: "💡", path: "/lightsout" },
+  { id: "game2048", name: "2048", emoji: "🔷", path: "/2048" },
+  { id: "queens", name: "クイーンズ", emoji: "🐱", path: "/queens" }
 ];
 
 export function renderMenu(container: HTMLElement): void {
+  resetAccentColor();
   const tiles = GAMES.map((game) => {
     const maxCleared = getMaxStageCleared(game.id);
     const current = getCurrentStage(game.id);
@@ -37,7 +37,7 @@ export function renderMenu(container: HTMLElement): void {
       ? `<span class="game-tile-best">${recordMetricLabel(game.id)}: ${formatRecord(game.id, best)}</span>`
       : "";
     return `
-      <button class="game-tile" data-path="${game.path}" style="--tile-color:${game.color};">
+      <button class="game-tile" data-path="${game.path}" style="--tile-color:${GAME_ACCENT[game.id]};">
         <span class="game-tile-icon">${game.emoji}</span>
         <span class="game-tile-name">${game.name}</span>
         <span class="game-tile-sub">

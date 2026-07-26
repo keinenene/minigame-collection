@@ -14,6 +14,7 @@ import { getRankLabel } from "../difficulty";
 import { generateSudoku, type SudokuPuzzle } from "../games/sudoku/generator";
 import { emptyCountForStage } from "../games/sudoku/difficulty";
 import { isBoardComplete, findDuplicatePositions, type Board } from "../games/sudoku/solver";
+import { applyAccentColor } from "../theme";
 
 interface SudokuState {
   stage: number;
@@ -105,6 +106,7 @@ function persist(): void {
 }
 
 export function renderSudoku(container: HTMLElement): void {
+  applyAccentColor("sudoku");
   const stage = getCurrentStage("sudoku");
   const saved = loadSession("sudoku");
   state = (saved && saved.stage === stage && stateFromSession(saved)) || newPuzzleState(stage);

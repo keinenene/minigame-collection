@@ -12,6 +12,7 @@ import {
 import { getRankLabel } from "../difficulty";
 import { paramsForStage } from "../games/minesweeper/difficulty";
 import { createBoard, placeMines, revealCell, isWin, findSafeCell, type MinesweeperBoard } from "../games/minesweeper/logic";
+import { applyAccentColor } from "../theme";
 
 type Mode = "open" | "flag";
 
@@ -71,6 +72,7 @@ function persist(): void {
 }
 
 export function renderMinesweeper(container: HTMLElement): void {
+  applyAccentColor("minesweeper");
   const stage = getCurrentStage("minesweeper");
   const saved = loadSession("minesweeper");
   state = (saved && saved.stage === stage && stateFromSession(saved)) || newState(stage);

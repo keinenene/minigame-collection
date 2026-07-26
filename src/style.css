@@ -243,6 +243,7 @@ p {
 .btn-ghost {
   background: transparent;
   color: var(--color-text-muted);
+  box-shadow: none;
 }
 
 .btn-ghost:disabled {
@@ -632,10 +633,9 @@ p {
   position: relative;
 }
 
-/* 🐱を置いたマスはボタンを押し込んだように沈んだ見た目にする */
+/* 🐱を置いたマスはわずかに沈んだ見た目にする(scaleは使わない: マス間に隙間がなく背景が透けて縦線が出るため) */
 .queens-cell.has-queen {
-  box-shadow: inset 0 3px 6px rgba(43, 36, 64, 0.4), inset 0 -1px 0 rgba(255, 255, 255, 0.2);
-  transform: scale(0.96);
+  box-shadow: inset 0 2px 4px rgba(43, 36, 64, 0.22);
 }
 
 /* ルール違反している🐱を即座に赤リングで警告(消去法の補助) */
