@@ -9,22 +9,23 @@ import {
   clearSession,
   type GameSession
 } from "../storage";
-import { getRankLabel } from "../difficulty";
+import { getRankLabel, getDifficultyTier } from "../difficulty";
 import { pickQueensPuzzle, type QueensPuzzle } from "../games/queens/pool";
 import { checkWin, findConflictingQueens, EMPTY, CROSS, QUEEN } from "../games/queens/logic";
 import { applyAccentColor } from "../theme";
+import { createActiveTimer, type ActiveTimer } from "../activeTimer";
 
 interface QueensState {
   stage: number;
   puzzle: QueensPuzzle;
   cellStates: number[];
-  startTime: number;
   timerId: number | null;
   finished: boolean;
   hintUsed: boolean;
 }
 
 let state: QueensState;
+let activeTimer: ActiveTimer | null = null;
 
 /** ダブルタップと判定する連続タップの最大間隔(ms) */
 const DOUBLE_TAP_MS = 260;
@@ -80,7 +81,6 @@ function newState(stage: number): QueensState {
     stage,
     puzzle,
     cellStates: new Array(puzzle.size * puzzle.size).fill(EMPTY),
-    startTime: Date.now(),
     timerId: null,
     finished: false,
     hintUsed: false
@@ -97,7 +97,6 @@ function stateFromSession(session: GameSession): QueensState | null {
       stage: session.stage,
       puzzle: s.puzzle,
       cellStates: [...s.cellStates],
-      startTime: Date.now() - session.elapsedMs,
       timerId: null,
       finished: false,
       hintUsed: s.hintUsed
@@ -110,14 +109,17 @@ function stateFromSession(session: GameSession): QueensState | null {
 function persist(): void {
   if (state.finished) return;
   const snapshot: QueensSnapshot = { puzzle: state.puzzle, cellStates: state.cellStates, hintUsed: state.hintUsed };
-  saveSession("queens", { stage: state.stage, snapshot, elapsedMs: Date.now() - state.startTime });
+  saveSession("queens", { stage: state.stage, snapshot, elapsedMs: activeTimer!.getElapsedMs() });
 }
 
 export function renderQueens(container: HTMLElement): void {
   applyAccentColor("queens");
   const stage = getCurrentStage("queens");
   const saved = loadSession("queens");
-  state = (saved && saved.stage === stage && stateFromSession(saved)) || newState(stage);
+  const restored = saved && saved.stage === stage ? stateFromSession(saved) : null;
+  state = restored ?? newState(stage);
+  activeTimer?.dispose();
+  activeTimer = createActiveTimer(restored ? saved!.elapsedMs : 0);
 
   container.innerHTML = `
     ${renderHeader({ title: "クイーンズ", onHint: () => handleHint() })}
@@ -126,7 +128,7 @@ export function renderQueens(container: HTMLElement): void {
       <div id="queens-timer" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--color-primary);"></div>
       <button class="btn-ghost" data-action="reset">↻ リセット</button>
     </div>
-    ${renderBestLabel("queens", getBestRecord("queens", state.stage))}
+    ${renderBestLabel("queens", getDifficultyTier(state.stage), getBestRecord("queens", getDifficultyTier(state.stage)))}
     <main class="app-main">
       <div id="queens-grid" class="queens-grid"></div>
       <p style="font-size:0.8rem;color:var(--color-text-muted);text-align:center;">
@@ -138,6 +140,8 @@ export function renderQueens(container: HTMLElement): void {
   wireHeader(container, { title: "クイーンズ", onHint: () => handleHint() });
   container.querySelector('[data-action="reset"]')?.addEventListener("click", () => {
     state = newState(state.stage);
+    activeTimer?.dispose();
+    activeTimer = createActiveTimer(0);
     renderGrid(container);
     startTimer(container);
     persist();
@@ -153,6 +157,7 @@ export function renderQueens(container: HTMLElement): void {
     if (state.timerId !== null) window.clearInterval(state.timerId);
     resetInteractionState();
     persist();
+    activeTimer?.dispose();
   });
 }
 
@@ -279,10 +284,10 @@ function startTimer(container: HTMLElement): void {
   if (state.timerId !== null) window.clearInterval(state.timerId);
   const timerEl = container.querySelector<HTMLElement>("#queens-timer")!;
   const tick = () => {
-    timerEl.textContent = formatTime(Date.now() - state.startTime);
+    timerEl.textContent = formatTime(activeTimer!.getElapsedMs());
   };
   tick();
-  state.timerId = window.setInterval(tick, 250);
+  state.timerId = window.setInterval(tick, 1000);
 }
 
 function renderGrid(container: HTMLElement): void {
@@ -341,7 +346,8 @@ function finishStage(): void {
   state.finished = true;
   if (state.timerId !== null) window.clearInterval(state.timerId);
   clearSession("queens");
-  const elapsedMs = Date.now() - state.startTime;
+  const elapsedMs = activeTimer!.getElapsedMs();
+  activeTimer?.dispose();
 
   const result = clearStage("queens", state.stage, { timeMs: elapsedMs }, (a, b) => a.timeMs < b.timeMs, !state.hintUsed);
 

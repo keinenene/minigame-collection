@@ -1,3 +1,5 @@
+import { getDifficultyTier, type DifficultyTier } from "./difficulty";
+
 export type GameId = "sudoku" | "minesweeper" | "lightsout" | "game2048" | "queens";
 
 export interface SudokuRecord {
@@ -26,7 +28,8 @@ export interface RecordMap {
 
 interface GameProgress<T> {
   maxStageCleared: number;
-  bestRecords: Record<number, T>;
+  /** 難易度区分(初級/中級/上級/超上級)ごとのベスト記録。ステージは無限に進むため区分単位でまとめる */
+  bestRecords: Partial<Record<DifficultyTier, T>>;
 }
 
 interface StoreShape {
@@ -90,9 +93,9 @@ export function getMaxStageCleared(gameId: GameId): number {
   return load().games[gameId].maxStageCleared;
 }
 
-export function getBestRecord<K extends GameId>(gameId: K, stage: number): RecordMap[K] | undefined {
+export function getBestRecord<K extends GameId>(gameId: K, tier: DifficultyTier): RecordMap[K] | undefined {
   const store = load();
-  return store.games[gameId].bestRecords[stage] as RecordMap[K] | undefined;
+  return store.games[gameId].bestRecords[tier] as RecordMap[K] | undefined;
 }
 
 export interface ClearResult<K extends GameId> {
@@ -114,14 +117,15 @@ export function clearStage<K extends GameId>(
   if (stage > progress.maxStageCleared) {
     progress.maxStageCleared = stage;
   }
-  const existing = progress.bestRecords[stage] as RecordMap[K] | undefined;
+  const tier = getDifficultyTier(stage);
+  const existing = progress.bestRecords[tier] as RecordMap[K] | undefined;
   let isNewBest = false;
   if (countsForRecord && (!existing || isBetter(record, existing))) {
-    progress.bestRecords[stage] = record;
+    progress.bestRecords[tier] = record;
     isNewBest = true;
   }
   save(store);
-  return { isNewBest, best: (progress.bestRecords[stage] as RecordMap[K] | undefined) ?? existing };
+  return { isNewBest, best: (progress.bestRecords[tier] as RecordMap[K] | undefined) ?? existing };
 }
 
 export function getSetting<K extends keyof StoreShape["settings"]>(key: K): StoreShape["settings"][K] {

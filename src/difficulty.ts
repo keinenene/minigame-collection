@@ -6,13 +6,22 @@ export function getRank(stage: number): Rank {
   return "上級";
 }
 
-export function getRankLabel(stage: number): string {
-  return `ステージ${stage}(${getRank(stage)})`;
-}
-
 /** 21以降、5の倍数ステージだけ超上級パラメータにスパイクする共通ルール */
 export function isSpikeStage(stage: number): boolean {
   return stage >= 25 && stage % 5 === 0;
+}
+
+/** ベスト記録の集計単位。ステージは無限に増え続けるため、ランク+スパイクの4区分でまとめる */
+export type DifficultyTier = Rank | "超上級";
+
+export function getDifficultyTier(stage: number): DifficultyTier {
+  if (isSpikeStage(stage)) return "超上級";
+  return getRank(stage);
+}
+
+/** スパイクステージは表示上も「超上級」にし、ベスト記録の区分(getDifficultyTier)と一致させる */
+export function getRankLabel(stage: number): string {
+  return `ステージ${stage}(${getDifficultyTier(stage)})`;
 }
 
 /** stageをband内(例:1-10)での0〜1の位置に正規化し、start~endの整数値に線形補間する */

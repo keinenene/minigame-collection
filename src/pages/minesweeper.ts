@@ -9,10 +9,11 @@ import {
   clearSession,
   type GameSession
 } from "../storage";
-import { getRankLabel } from "../difficulty";
+import { getRankLabel, getDifficultyTier } from "../difficulty";
 import { paramsForStage } from "../games/minesweeper/difficulty";
 import { createBoard, placeMines, revealCell, isWin, findSafeCell, type MinesweeperBoard } from "../games/minesweeper/logic";
 import { applyAccentColor } from "../theme";
+import { createActiveTimer, type ActiveTimer } from "../activeTimer";
 
 type Mode = "open" | "flag";
 
@@ -20,13 +21,13 @@ interface MineState {
   stage: number;
   board: MinesweeperBoard;
   mode: Mode;
-  startTime: number;
   timerId: number | null;
   finished: boolean;
   hintUsed: boolean;
 }
 
 let state: MineState;
+let activeTimer: ActiveTimer | null = null;
 
 interface MineSnapshot {
   board: MinesweeperBoard;
@@ -40,7 +41,6 @@ function newState(stage: number): MineState {
     stage,
     board: createBoard(size, mines),
     mode: "open",
-    startTime: Date.now(),
     timerId: null,
     finished: false,
     hintUsed: false
@@ -55,7 +55,6 @@ function stateFromSession(session: GameSession): MineState | null {
       stage: session.stage,
       board: s.board,
       mode: s.mode,
-      startTime: Date.now() - session.elapsedMs,
       timerId: null,
       finished: false,
       hintUsed: s.hintUsed
@@ -68,14 +67,17 @@ function stateFromSession(session: GameSession): MineState | null {
 function persist(): void {
   if (state.finished) return;
   const snapshot: MineSnapshot = { board: state.board, mode: state.mode, hintUsed: state.hintUsed };
-  saveSession("minesweeper", { stage: state.stage, snapshot, elapsedMs: Date.now() - state.startTime });
+  saveSession("minesweeper", { stage: state.stage, snapshot, elapsedMs: activeTimer!.getElapsedMs() });
 }
 
 export function renderMinesweeper(container: HTMLElement): void {
   applyAccentColor("minesweeper");
   const stage = getCurrentStage("minesweeper");
   const saved = loadSession("minesweeper");
-  state = (saved && saved.stage === stage && stateFromSession(saved)) || newState(stage);
+  const restored = saved && saved.stage === stage ? stateFromSession(saved) : null;
+  state = restored ?? newState(stage);
+  activeTimer?.dispose();
+  activeTimer = createActiveTimer(restored ? saved!.elapsedMs : 0);
 
   container.innerHTML = `
     ${renderHeader({ title: "マインスイーパー", onHint: () => handleHint() })}
@@ -84,7 +86,7 @@ export function renderMinesweeper(container: HTMLElement): void {
       <div id="mine-timer" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--color-primary);"></div>
       <button class="btn-ghost" data-action="reset">↻ リセット</button>
     </div>
-    ${renderBestLabel("minesweeper", getBestRecord("minesweeper", state.stage))}
+    ${renderBestLabel("minesweeper", getDifficultyTier(state.stage), getBestRecord("minesweeper", getDifficultyTier(state.stage)))}
     <main class="app-main center-content">
       <div style="display:flex;justify-content:space-between;align-items:center;width:100%;max-width:480px;">
         <div id="mine-counter" style="font-weight:700;"></div>
@@ -104,6 +106,8 @@ export function renderMinesweeper(container: HTMLElement): void {
   wireHeader(container, { title: "マインスイーパー", onHint: () => handleHint() });
   container.querySelector('[data-action="reset"]')?.addEventListener("click", () => {
     state = newState(state.stage);
+    activeTimer?.dispose();
+    activeTimer = createActiveTimer(0);
     renderAll(container);
     startTimer(container);
     persist();
@@ -131,6 +135,7 @@ export function renderMinesweeper(container: HTMLElement): void {
   onCleanup(() => {
     if (state.timerId !== null) window.clearInterval(state.timerId);
     persist();
+    activeTimer?.dispose();
   });
 }
 
@@ -138,10 +143,10 @@ function startTimer(container: HTMLElement): void {
   if (state.timerId !== null) window.clearInterval(state.timerId);
   const timerEl = container.querySelector<HTMLElement>("#mine-timer")!;
   const tick = () => {
-    timerEl.textContent = formatTime(Date.now() - state.startTime);
+    timerEl.textContent = formatTime(activeTimer!.getElapsedMs());
   };
   tick();
-  state.timerId = window.setInterval(tick, 250);
+  state.timerId = window.setInterval(tick, 1000);
 }
 
 function renderAll(container: HTMLElement): void {
@@ -244,7 +249,8 @@ function winGame(): void {
   state.finished = true;
   if (state.timerId !== null) window.clearInterval(state.timerId);
   clearSession("minesweeper");
-  const elapsedMs = Date.now() - state.startTime;
+  const elapsedMs = activeTimer!.getElapsedMs();
+  activeTimer?.dispose();
 
   const result = clearStage("minesweeper", state.stage, { timeMs: elapsedMs }, (a, b) => a.timeMs < b.timeMs, !state.hintUsed);
 
@@ -263,6 +269,7 @@ function winGame(): void {
 function loseGame(container: HTMLElement): void {
   state.finished = true;
   if (state.timerId !== null) window.clearInterval(state.timerId);
+  activeTimer?.dispose();
   clearSession("minesweeper");
   state.board.cells.forEach((c) => {
     if (c.isMine) c.revealed = true;
@@ -276,6 +283,8 @@ function loseGame(container: HTMLElement): void {
     outcome: "lose",
     onNext: () => {
       state = newState(state.stage);
+      activeTimer?.dispose();
+      activeTimer = createActiveTimer(0);
       renderAll(container);
       startTimer(container);
       persist();

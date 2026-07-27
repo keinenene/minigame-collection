@@ -9,7 +9,7 @@ import {
   clearSession,
   type GameSession
 } from "../storage";
-import { getRankLabel } from "../difficulty";
+import { getRankLabel, getDifficultyTier } from "../difficulty";
 import { targetMinPressesForStage } from "../games/lightsout/difficulty";
 import { generateLightsOut, applyPress, solveMinimal, CELL_COUNT } from "../games/lightsout/logic";
 import { applyAccentColor } from "../theme";
@@ -91,7 +91,7 @@ export function renderLightsOut(container: HTMLElement): void {
       <div id="lo-presses" style="font-weight:700;color:var(--color-primary);"></div>
       <button class="btn-ghost" data-action="reset">↻ リセット</button>
     </div>
-    ${renderBestLabel("lightsout", getBestRecord("lightsout", state.stage))}
+    ${renderBestLabel("lightsout", getDifficultyTier(state.stage), getBestRecord("lightsout", getDifficultyTier(state.stage)))}
     <main class="app-main center-content">
       <div id="lo-grid" class="lightsout-grid"></div>
       <p style="font-size:0.8rem;color:var(--color-text-muted);text-align:center;">

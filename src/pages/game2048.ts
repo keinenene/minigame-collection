@@ -9,7 +9,7 @@ import {
   clearSession,
   type GameSession
 } from "../storage";
-import { getRankLabel } from "../difficulty";
+import { getRankLabel, getDifficultyTier } from "../difficulty";
 import { paramsForStage } from "../games/game2048/difficulty";
 import {
   createEmptyBoard,
@@ -119,7 +119,7 @@ export function render2048(container: HTMLElement): void {
       <div id="g2048-score" style="font-weight:700;color:var(--color-primary);"></div>
       <button class="btn-ghost" data-action="reset">↻ リセット</button>
     </div>
-    ${renderBestLabel("game2048", getBestRecord("game2048", state.stage))}
+    ${renderBestLabel("game2048", getDifficultyTier(state.stage), getBestRecord("game2048", getDifficultyTier(state.stage)))}
     <main class="app-main center-content">
       <div style="display:flex;justify-content:space-between;align-items:center;width:100%;max-width:360px;">
         <span style="font-size:0.85rem;color:var(--color-text-muted);">目標: ${state.target}</span>

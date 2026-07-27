@@ -277,6 +277,19 @@ p {
   justify-content: center;
   z-index: 50;
   padding: 20px;
+  transition: background-color 0.15s ease-out;
+}
+
+/* 背景タップで一時的に盤面を覗けるようにする。オーバーレイ自体は画面全体を覆ったまま
+   透明にするだけなので、盤面をタップしても操作は発生せずポップアップが再表示されるだけになる */
+.overlay.peeking {
+  background: transparent;
+}
+
+.overlay.peeking .overlay-panel {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease-out;
 }
 
 .overlay-panel {

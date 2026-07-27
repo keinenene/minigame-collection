@@ -8,7 +8,7 @@ import {
   resetAllProgress,
   type GameId
 } from "../storage";
-import { getRankLabel } from "../difficulty";
+import { getRankLabel, getDifficultyTier } from "../difficulty";
 import { formatRecord, recordMetricLabel } from "../ui";
 import { GAME_ACCENT, resetAccentColor } from "../theme";
 
@@ -32,7 +32,7 @@ export function renderMenu(container: HTMLElement): void {
   const tiles = GAMES.map((game) => {
     const maxCleared = getMaxStageCleared(game.id);
     const current = getCurrentStage(game.id);
-    const best = maxCleared > 0 ? getBestRecord(game.id, maxCleared) : undefined;
+    const best = maxCleared > 0 ? getBestRecord(game.id, getDifficultyTier(maxCleared)) : undefined;
     const bestLine = best
       ? `<span class="game-tile-best">${recordMetricLabel(game.id)}: ${formatRecord(game.id, best)}</span>`
       : "";

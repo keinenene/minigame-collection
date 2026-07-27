@@ -1,5 +1,5 @@
 import { navigate } from "./router";
-import { getRankLabel } from "./difficulty";
+import { getRankLabel, type DifficultyTier } from "./difficulty";
 import type { GameId, RecordMap } from "./storage";
 
 /** 対応端末のみ無音の触覚フィードバックを鳴らす(非対応環境では何もしない) */
@@ -9,12 +9,12 @@ export function vibrate(pattern: number | number[]): void {
   }
 }
 
+/** 分:秒のみ表示(端末のリフレッシュレート次第でミリ秒表示が滑らかに流れず不格好になるため省略) */
 export function formatTime(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
-  const centis = Math.floor((ms % 1000) / 10);
-  return `${minutes}:${String(seconds).padStart(2, "0")}.${String(centis).padStart(2, "0")}`;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
 /** ゲームごとに異なる記録(タイム/手数/スコア)を表示用文字列に変換する */
@@ -43,11 +43,15 @@ export function recordMetricLabel(gameId: GameId): string {
   }
 }
 
-/** ステージ入場時に表示する「このステージのベスト」ラベルのHTML */
-export function renderBestLabel(gameId: GameId, best: RecordMap[GameId] | undefined): string {
+/**
+ * ステージ入場時に表示する難易度別ベストのラベルHTML。
+ * ステージは無限に進み続け同じステージに再挑戦することはまず無いため、
+ * ステージ単位ではなく難易度区分(初級/中級/上級/超上級)単位でまとめて表示する。
+ */
+export function renderBestLabel(gameId: GameId, tier: DifficultyTier, best: RecordMap[GameId] | undefined): string {
   const text = best
-    ? `このステージのベスト${recordMetricLabel(gameId)}: ${formatRecord(gameId, best)}`
-    : "このステージのベスト記録: まだなし";
+    ? `${tier}のベスト${recordMetricLabel(gameId)}: ${formatRecord(gameId, best)}`
+    : `${tier}のベスト記録: まだなし`;
   return `<div class="best-label" style="text-align:center;margin-top:6px;">${text}</div>`;
 }
 
@@ -113,5 +117,13 @@ export function showResultOverlay(options: ResultOverlayOptions): void {
   overlay.querySelector('[data-action="home"]')?.addEventListener("click", () => {
     overlay.remove();
     navigate("/");
+  });
+
+  // 背景(パネル外)をタップすると盤面を覗き見できる。パネル自体やボタンをタップしても何も起きない。
+  // 覗き見中はオーバーレイ自体は透明化するだけで画面全体を覆ったままにし、
+  // どこをタップしても(盤面上でも)ポップアップを再表示するだけで盤面の操作にはならないようにする。
+  overlay.addEventListener("click", (e) => {
+    if (e.target !== overlay) return;
+    overlay.classList.toggle("peeking");
   });
 }

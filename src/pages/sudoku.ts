@@ -10,11 +10,12 @@ import {
   clearSession,
   type GameSession
 } from "../storage";
-import { getRankLabel } from "../difficulty";
+import { getRankLabel, getDifficultyTier } from "../difficulty";
 import { generateSudoku, type SudokuPuzzle } from "../games/sudoku/generator";
 import { emptyCountForStage } from "../games/sudoku/difficulty";
 import { isBoardComplete, findDuplicatePositions, type Board } from "../games/sudoku/solver";
 import { applyAccentColor } from "../theme";
+import { createActiveTimer, type ActiveTimer } from "../activeTimer";
 
 interface SudokuState {
   stage: number;
@@ -24,11 +25,13 @@ interface SudokuState {
   selected: number | null;
   memoMode: boolean;
   hintUsed: boolean;
-  startTime: number;
   finished: boolean;
   timerId: number | null;
   history: BoardNotesSnapshot[];
 }
+
+/** 画面表示中だけ経過するタイマー。stateとは別に管理し、rerenderのたびに作り直さない */
+let activeTimer: ActiveTimer | null = null;
 
 interface BoardNotesSnapshot {
   board: Board;
@@ -62,7 +65,6 @@ function newPuzzleState(stage: number): SudokuState {
     selected: null,
     memoMode: false,
     hintUsed: false,
-    startTime: Date.now(),
     finished: false,
     timerId: null,
     history: []
@@ -83,7 +85,6 @@ function stateFromSession(session: GameSession): SudokuState | null {
       selected: null,
       memoMode: s.memoMode,
       hintUsed: s.hintUsed,
-      startTime: Date.now() - session.elapsedMs,
       finished: false,
       timerId: null,
       history: []
@@ -102,14 +103,17 @@ function persist(): void {
     memoMode: state.memoMode,
     hintUsed: state.hintUsed
   };
-  saveSession("sudoku", { stage: state.stage, snapshot, elapsedMs: Date.now() - state.startTime });
+  saveSession("sudoku", { stage: state.stage, snapshot, elapsedMs: activeTimer!.getElapsedMs() });
 }
 
 export function renderSudoku(container: HTMLElement): void {
   applyAccentColor("sudoku");
   const stage = getCurrentStage("sudoku");
   const saved = loadSession("sudoku");
-  state = (saved && saved.stage === stage && stateFromSession(saved)) || newPuzzleState(stage);
+  const restored = saved && saved.stage === stage ? stateFromSession(saved) : null;
+  state = restored ?? newPuzzleState(stage);
+  activeTimer?.dispose();
+  activeTimer = createActiveTimer(restored ? saved!.elapsedMs : 0);
 
   container.innerHTML = `
     ${renderHeader({ title: "数独", onHint: () => handleHint() })}
@@ -118,7 +122,7 @@ export function renderSudoku(container: HTMLElement): void {
       <div id="sudoku-timer" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--color-primary);"></div>
       <button class="btn-ghost" data-action="reset">↻ リセット</button>
     </div>
-    ${renderBestLabel("sudoku", getBestRecord("sudoku", state.stage))}
+    ${renderBestLabel("sudoku", getDifficultyTier(state.stage), getBestRecord("sudoku", getDifficultyTier(state.stage)))}
     <main class="app-main">
       <div id="sudoku-grid" class="sudoku-grid"></div>
       <div style="display:flex;gap:8px;width:100%;max-width:400px;">
@@ -136,6 +140,8 @@ export function renderSudoku(container: HTMLElement): void {
   wireHeader(container, { title: "数独", onHint: () => handleHint() });
   container.querySelector('[data-action="reset"]')?.addEventListener("click", () => {
     state = newPuzzleState(state.stage);
+    activeTimer?.dispose();
+    activeTimer = createActiveTimer(0);
     renderAll(container);
     startTimer(container);
     persist();
@@ -176,6 +182,7 @@ export function renderSudoku(container: HTMLElement): void {
   onCleanup(() => {
     if (state.timerId !== null) window.clearInterval(state.timerId);
     persist();
+    activeTimer?.dispose();
   });
 }
 
@@ -183,10 +190,10 @@ function startTimer(container: HTMLElement): void {
   if (state.timerId !== null) window.clearInterval(state.timerId);
   const timerEl = container.querySelector<HTMLElement>("#sudoku-timer")!;
   const tick = () => {
-    timerEl.textContent = formatTime(Date.now() - state.startTime);
+    timerEl.textContent = formatTime(activeTimer!.getElapsedMs());
   };
   tick();
-  state.timerId = window.setInterval(tick, 250);
+  state.timerId = window.setInterval(tick, 1000);
 }
 
 function renderAll(container: HTMLElement): void {
@@ -327,7 +334,8 @@ function finishStage(): void {
   state.finished = true;
   if (state.timerId !== null) window.clearInterval(state.timerId);
   clearSession("sudoku");
-  const elapsedMs = Date.now() - state.startTime;
+  const elapsedMs = activeTimer!.getElapsedMs();
+  activeTimer?.dispose();
 
   const result = clearStage(
     "sudoku",
