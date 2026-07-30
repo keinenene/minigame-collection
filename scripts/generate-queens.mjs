@@ -163,8 +163,8 @@ const TIERS = [
   { name: "intro", size: 6, extraSwaps: 0, poolSize: 24 },
   { name: "low", size: 7, extraSwaps: 0, poolSize: 30 },
   { name: "mid", size: 8, extraSwaps: 10, poolSize: 36 },
-  { name: "high", size: 9, extraSwaps: 25, poolSize: 48 },
-  { name: "max", size: 9, extraSwaps: 50, poolSize: 48 }
+  { name: "high", size: 9, extraSwaps: 25, poolSize: 96 },
+  { name: "max", size: 9, extraSwaps: 50, poolSize: 96 }
 ];
 
 const pools = {};
