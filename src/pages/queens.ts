@@ -29,6 +29,8 @@ let activeTimer: ActiveTimer | null = null;
 
 /** ダブルタップと判定する連続タップの最大間隔(ms) */
 const DOUBLE_TAP_MS = 260;
+/** 長押しと判定するまでの保持時間(ms)。ダブルタップと同じく🐱を即配置する */
+const LONG_PRESS_MS = 450;
 
 interface PointerSession {
   pos: number;
@@ -44,6 +46,14 @@ let pointerSession: PointerSession | null = null;
 let pendingTapTimer: number | null = null;
 let lastTapPos = -1;
 let lastTapTime = 0;
+let longPressTimer: number | null = null;
+
+function clearLongPressTimer(): void {
+  if (longPressTimer !== null) {
+    window.clearTimeout(longPressTimer);
+    longPressTimer = null;
+  }
+}
 
 function resetInteractionState(): void {
   pointerSession = null;
@@ -53,6 +63,7 @@ function resetInteractionState(): void {
   }
   lastTapPos = -1;
   lastTapTime = 0;
+  clearLongPressTimer();
 }
 
 interface QueensSnapshot {
@@ -132,7 +143,7 @@ export function renderQueens(container: HTMLElement): void {
     <main class="app-main">
       <div id="queens-grid" class="queens-grid"></div>
       <p style="font-size:0.8rem;color:var(--color-text-muted);text-align:center;">
-        タップで✕印⇄空白、ダブルタップで🐱を配置。ドラッグでなぞったマスをまとめて変更できます。各エリアに1匹、同じ行・列・隣接マスには置けません。
+        タップで✕印⇄空白、ダブルタップまたは長押しで🐱を配置。ドラッグでなぞったマスをまとめて変更できます。各エリアに1匹、同じ行・列・隣接マスには置けません。
       </p>
     </main>
   `;
@@ -197,6 +208,14 @@ function wireGridInteraction(container: HTMLElement): void {
       moved: false,
       painted: new Set()
     };
+
+    clearLongPressTimer();
+    longPressTimer = window.setTimeout(() => {
+      longPressTimer = null;
+      if (!pointerSession || pointerSession.moved || pointerSession.pos !== pos) return;
+      pointerSession = null;
+      applyDoubleTap(container, pos);
+    }, LONG_PRESS_MS);
   });
 
   grid.addEventListener("pointermove", (e) => {
@@ -218,6 +237,7 @@ function wireGridInteraction(container: HTMLElement): void {
       if (pos === session.pos) return;
       // ドラッグが確定した瞬間、開始マス自身も一括変更の対象に含める
       session.moved = true;
+      clearLongPressTimer();
       paint(session.pos);
     }
     paint(pos);
@@ -225,6 +245,7 @@ function wireGridInteraction(container: HTMLElement): void {
   });
 
   const endDrag = () => {
+    clearLongPressTimer();
     if (!pointerSession) return;
     const { pos, moved } = pointerSession;
     pointerSession = null;
@@ -237,6 +258,7 @@ function wireGridInteraction(container: HTMLElement): void {
 
   grid.addEventListener("pointerup", endDrag);
   grid.addEventListener("pointercancel", () => {
+    clearLongPressTimer();
     pointerSession = null;
   });
 }

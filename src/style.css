@@ -464,6 +464,13 @@ p {
   background: var(--color-bg);
 }
 
+.numpad button.numpad-complete {
+  opacity: 0.4;
+  background: var(--color-bg);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
 /* --- マインスイーパー --- */
 .minesweeper-grid {
   --mine-size: 9;

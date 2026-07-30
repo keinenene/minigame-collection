@@ -217,7 +217,10 @@ function renderMemoToggle(container: HTMLElement): void {
 function renderNumpad(container: HTMLElement): void {
   const numpad = container.querySelector<HTMLDivElement>("#sudoku-numpad")!;
   const digitButtons = Array.from({ length: 9 }, (_, i) => i + 1)
-    .map((n) => `<button data-value="${n}">${n}</button>`)
+    .map((n) => {
+      const done = state.board.filter((v) => v === n).length >= 9;
+      return `<button data-value="${n}" class="${done ? "numpad-complete" : ""}">${n}</button>`;
+    })
     .join("");
   numpad.innerHTML = `${digitButtons}<button data-action="erase">消去</button>`;
 }
@@ -296,6 +299,7 @@ function applyInput(container: HTMLElement, value: number): void {
 
   renderGrid(container);
   renderUndoButton(container);
+  renderNumpad(container);
 
   if (value !== 0 && !state.memoMode && isBoardComplete(state.board)) {
     finishStage();
@@ -311,6 +315,7 @@ function handleUndo(container: HTMLElement): void {
   state.notes = prev.notes;
   renderGrid(container);
   renderUndoButton(container);
+  renderNumpad(container);
   persist();
 }
 
@@ -326,6 +331,7 @@ function handleHint(): void {
   const container = document.getElementById("app")!;
   renderGrid(container);
   renderUndoButton(container);
+  renderNumpad(container);
   if (isBoardComplete(state.board)) finishStage();
   else persist();
 }
